@@ -337,7 +337,22 @@ static void forward_mouse(UINT m, WPARAM w, int x, int y) {
         g_capture_target = t;
         g_capture_off.x = gp.x - local.x, g_capture_off.y = gp.y - local.y;
     }
-    input_post_mouse(t, m, w, MAKELPARAM(local.x, local.y));
+    /* Posted from the game windows' own (unaware) context. Windows rescales a
+     * posted mouse message's point between the sender's DPI context and the
+     * receiver's: posted from this per-monitor-aware thread, the game's
+     * window got half the point on a 200% screen, its cursor drifted to half
+     * the player's, and no click landed. */
+    {
+        void* was = g_set_dpi_ctx ?g_set_dpi_ctx((void*)(intptr_t)-1) : NULL;   /* DPI_AWARENESS_CONTEXT_UNAWARE */
+        input_post_mouse(t, m, w, MAKELPARAM(local.x, local.y));
+        if (was) g_set_dpi_ctx(was);
+    }
+    if (m == WM_MOUSEMOVE && getenv("FT_MOUSE_LOG")) {       /* host.c logs what the game gets */
+        static int n;
+        if (n++ % 10 == 0)
+            fprintf(stderr, "[mouse] presenter client %d,%d picture %ld,%ld..%ld,%ld -> game %ld,%ld -> %p at %ld,%ld\n",
+                    x, y, g_dst.left, g_dst.top, g_dst.right, g_dst.bottom, gp.x, gp.y, (void*)t, local.x, local.y);
+    }
     if (m == WM_LBUTTONDOWN || m == WM_RBUTTONDOWN) {
         char cls[32] = "";
         GetClassNameA(t, cls, sizeof cls);

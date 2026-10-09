@@ -148,3 +148,16 @@ range.
 The first conformance run of that build missed three milestones (no primary
 surface logged, no picture, no mission); eight runs after it passed 9/9, and
 the harness now keeps its log.
+
+## 12. The mouse at 200% display scaling
+
+The first live play in the presenter: the game's cursor matched the player's
+at the picture's corner and fell behind it in proportion (half way on a 4K
+screen at 200%), and nothing could be clicked. The presenter mapped the
+point correctly; Windows then rescaled the posted message between the
+presenter's thread (per-monitor DPI aware) and the game's window (unaware),
+halving it. A test script showed the same rescaling of a posted point, 469 in,
+235 out. The presenter now posts from the game windows' unaware context, as
+its hit test already did. The virtual monitor (100%) cannot show the bug;
+the fix was confirmed by a player on the 200% screen, through a fight in
+Brahmin Wood. `FT_MOUSE_LOG=1` prints both ends of the path.

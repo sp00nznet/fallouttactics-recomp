@@ -334,6 +334,14 @@ static LRESULT CALLBACK hl_wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_ACTIVATEAPP || m == WM_NCACTIVATE) w = TRUE;
     else if (m == WM_ACTIVATE) w = MAKEWPARAM(WA_ACTIVE, HIWORD(w));
     else if (m == WM_KILLFOCUS) return 0;
+    /* FT_MOUSE_LOG=1: what the game's window procedure is given (present.c
+     * logs what the presenter sent). */
+    if ((m == WM_MOUSEMOVE || m == WM_LBUTTONDOWN) && getenv("FT_MOUSE_LOG")) {
+        static int n;
+        if (m != WM_MOUSEMOVE || n++ % 10 == 0)
+            fprintf(stderr, "[mouse] game wndproc %s %d,%d\n", m == WM_MOUSEMOVE ? "move" : "down",
+                    (short)LOWORD(l), (short)HIWORD(l));
+    }
     /* The guest procedure is guest code: Windows' call into it faults on the
      * non-executable page and native32 runs the lifted body. */
     return proc ? CallWindowProcA((WNDPROC)(uintptr_t)proc, h, m, w, l) : DefWindowProcA(h, m, w, l);
@@ -742,6 +750,7 @@ static void shim_GetProcAddress(void) {
         g_eax = 0;
     } else {
         g_eax = (uint32_t)(uintptr_t)GetProcAddress((HMODULE)(uintptr_t)ARG(0), (LPCSTR)(uintptr_t)ARG(1));
+        if (getenv("FT_GPA_LOG")) fprintf(stderr, "[gpa] %s\n", ARG(1) > 0xFFFF ? name : "(ordinal)");
     }
     g_esp += 4 + 2 * 4;
 }
