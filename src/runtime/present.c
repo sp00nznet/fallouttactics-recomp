@@ -420,7 +420,8 @@ static void settings_save(HWND hw) {
     }
 }
 
-enum { ID_SCALE = 100, ID_BARS = 200, ID_FULL = 300 };
+enum { ID_SCALE = 100, ID_BARS = 200, ID_FULL = 300, ID_GOD = 400, ID_ONEHIT = 401 };
+extern int ft_god, ft_one_hit;       /* debug.c: the debug mode, read by the lifted damage code */
 
 static void settings_menu(HWND hw) {             /* at the mouse */
     POINT at;
@@ -433,12 +434,19 @@ static void settings_menu(HWND hw) {             /* at the mouse */
     AppendMenuA(m, MF_POPUP, (UINT_PTR)sc, "Scaling\tF12");
     AppendMenuA(m, MF_POPUP, (UINT_PTR)bars, "Bars beside the picture");
     AppendMenuA(m, MF_STRING | (g_fullscreen ? MF_CHECKED : 0), ID_FULL, "Fullscreen\tF11");
+    AppendMenuA(m, MF_SEPARATOR, 0, NULL);
+    AppendMenuA(m, MF_STRING | (ft_god ? MF_CHECKED : 0), ID_GOD, "Debug: squad takes no damage");
+    AppendMenuA(m, MF_STRING | (ft_one_hit ? MF_CHECKED : 0), ID_ONEHIT, "Debug: one hit kills");
     GetCursorPos(&at);
     int cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, at.x, at.y, 0, hw, NULL);
     DestroyMenu(m);                                           /* and its submenus */
     if (cmd >= ID_SCALE && cmd < ID_SCALE + NMODES) g_mode = cmd - ID_SCALE;
     else if (cmd == ID_BARS || cmd == ID_BARS + 1) g_bars = cmd - ID_BARS;
     else if (cmd == ID_FULL) set_fullscreen(hw, !g_fullscreen);
+    else if (cmd == ID_GOD) ft_god = !ft_god;               /* not saved: a debug mode is asked for */
+    else if (cmd == ID_ONEHIT) ft_one_hit = !ft_one_hit;
+    if (cmd == ID_GOD || cmd == ID_ONEHIT)
+        fprintf(stderr, "[debug] squad takes no damage %s, one hit kills %s\n", ft_god ? "on" : "off", ft_one_hit ? "on" : "off");
     if (cmd) settings_save(hw);
 }
 

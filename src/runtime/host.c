@@ -25,6 +25,7 @@
 #include "input.h"
 #include "oracle.h"
 #include "present.h"
+#include "debug.h"
 #include "recomp_target.h"   /* the binary this build runs: run_lift.py --target */
 
 extern const uint32_t ft_entry_va;    /* recomp_dispatch.c */
@@ -1344,6 +1345,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         int n = recomp_trace_arg(argc, argv, i);
         if (!n) n = input_arg(argc, argv, i);
+        if (!n) n = debug_arg(argc, argv, i);
         if (n) { i += n - 1; continue; }
         if (!strcmp(argv[i], "--run")) run = 1;
         else if (!strcmp(argv[i], "--headless")) g_headless = 1;
@@ -1367,7 +1369,8 @@ int main(int argc, char** argv) {
             printf("usage: ft [--run] [--headless | --classic | [--fullscreen] [--scale sharp|smooth|crt|nearest|integer]] [--record out.mp4] [--frames N] [--exe game\\" FT_EXE_NAME "] [--game game]\n"
                    "           [--press DLG:CTRL@s] [--select DLG:CTRL=N@s] [--waitlog TEXT@s] [--move|--click x,y@s] [--key [c][s][a]+vk@s] [--wait VA@s]\n"
                    "           [--watchdog S] [--probe VA] [--debuglog] [--original] [--native-trace] [--callbacks]\n"
-                   "           [--mute] [--args FILE] [-- -window -dx3 -nosound ...]\n");
+                   "           [--mute] [--args FILE] [--god] [--one-hit] [-- -window -dx3 -nosound ...]\n"
+                   "           debug: [--find [w:]N,N..@s] [--dump ADDR|find-N+BYTES@s] [--hw-watch ADDR|find-N@s] [--actors @s]\n");
             recomp_trace_help();
             return argv[i][1] == 'h' || argv[i][2] == 'h' ? 0 : 1;
         }
@@ -1463,6 +1466,7 @@ int main(int argc, char** argv) {
     if (!g_classic && !g_headless) present_start(g_scale_mode, g_fullscreen);
     printf("  entering 0x%08X\n\n", ft_entry_va);
     fflush(stdout);
+    debug_start();
     native32_call_guest(ft_entry_va, 0, NULL);
     printf("\nentry returned eax=%08X\n", g_eax);
     return (int)g_eax;

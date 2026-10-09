@@ -66,6 +66,24 @@ COLD = [
     (0x00650640, 0x00654A40),   # options load: misc.*, game.*, net.*, render.*, sound.*
 ]
 
+# ---- debug mode: C emitted after one instruction ---------------------------
+# The lift stays faithful; a patch is a line of C after an instruction, gated
+# at run time by the host (--god, --one-hit, the F10 menu), off by default.
+# --original runs the shipping code unpatched.
+#
+# 0x0054C910 applies damage to an actor (this = esi): HP is at +0x281, the
+# damage in ebp, and 0x0054C961 subtracts it. An actor's player index is at
+# +0x163 (0x00685A03 reads it); the human player's squad is player 1, the
+# villagers and raiders each another (docs/debug.md). After the HP load and
+# before the subtraction, the damage is changed: none to the squad, at least
+# the remaining HP to anyone else.
+DEBUG_PATCHES = {
+    0x0054C95B: ('{ extern int ft_god, ft_one_hit; int32_t _hp = (int32_t)MEM32(esi + 0x281); '
+                 'if (MEM32(esi + 0x163) == 1u) { if (ft_god) ebp = 0; } '
+                 'else if (ft_one_hit && (int32_t)ebp < _hp) ebp = (uint32_t)_hp; } '
+                 '/* debug: run_lift.py DEBUG_PATCHES */'),
+}
+
 # The GOG release's BOS.exe, version 1.27 (Patch 2): its PE timestamp.
 EXE_STAMP = 0x3B16DC4D
 
@@ -84,7 +102,7 @@ def apply_patches(body, patches):
 def target():
     return dict(exe=EXE, catalog=CATALOG, seeds=SEEDS, out=OUT, stats=STATS,
                 run_seeds=RUN_SEEDS, hooks=HOOKS, exe_name='BOS.exe', title='Fallout Tactics',
-                stamp=EXE_STAMP, patches=lambda code, cs: {})
+                stamp=EXE_STAMP, patches=lambda code, cs: dict(DEBUG_PATCHES))
 
 
 def write_target_header(out, t):

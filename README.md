@@ -153,6 +153,9 @@ Scripted input (headless): `--move x,y@s`, `--click [c][s][a]+x,y@s`,
 seconds after the game starts. `--args FILE` reads more arguments from a file
 (`tools\scripts\*.args`).
 
+Debug mode: in the presenter's **F10** menu, *squad takes no damage* and
+*one hit kills* (or `--god`, `--one-hit`); [docs/debug.md](docs/debug.md).
+
 `--original` runs the shipping machine code under the same host and input
 instead of the lifted C: where the two differ, the lift is wrong.
 
@@ -173,6 +176,7 @@ lifter and the runtime must come from the same tree.
 - [docs/RECON.md](docs/RECON.md): the binary, its imports and the engine
 - [docs/host.md](docs/host.md): the host, and what it changes for this game
 - [docs/bringup.md](docs/bringup.md): every wall so far and its fix
+- [docs/debug.md](docs/debug.md): the debug mode, the actor's known fields, and the tools that found them
 - [ROADMAP.md](ROADMAP.md), [CHANGELOG.md](CHANGELOG.md)
 
 ## License

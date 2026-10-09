@@ -32,6 +32,10 @@ All notable changes to this project. The format follows
 - `run_lift.py` `COLD`: ranges compiled unoptimised. The options loader
   and its 22 alias entries took MSVC 43 minutes at /O2, 2 minutes without.
 - `tools/conformance.py` keeps the run's output in `work/conformance.log`.
+- Debug mode: the squad takes no damage, one hit kills, from the F10 menu or
+  `--god` / `--one-hit` (a patch in the lifted damage function, docs/debug.md).
+- `src/runtime/debug.c`: `--find`, `--dump`, `--hw-watch`, `--actors`, for
+  finding things in the running game.
 
 ### Fixed
 
@@ -43,6 +47,8 @@ All notable changes to this project. The format follows
   window now clips to the whole virtual screen.
 - Scripted keys carry their scan code and extended bit: the game maps its
   keys by scan code, so the arrows did not scroll the map.
+- The mouse in the presenter on a 200% screen: the game got half the point,
+  and no click landed. It is now posted in the game window's DPI context.
 - `--original` faulted in the Miles shims, which gave up a machine the
   shipping code does not have.
 

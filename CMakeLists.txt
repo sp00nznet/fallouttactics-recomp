@@ -29,7 +29,7 @@ if(NOT MSVC)
   message(FATAL_ERROR "runtime/native32 is MSVC x86 inline assembly")
 endif()
 
-set(HOST_SOURCES src/runtime/host.c src/runtime/input.c src/runtime/oracle.c src/runtime/present.c)
+set(HOST_SOURCES src/runtime/host.c src/runtime/input.c src/runtime/oracle.c src/runtime/present.c src/runtime/debug.c)
 add_executable(ft
   ${HOST_SOURCES}
   ${PCRECOMP}/runtime/native32/native32.c
