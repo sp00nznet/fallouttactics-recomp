@@ -10,9 +10,6 @@
 - **DirectX 7 on the virtual display.** The game's default display, and the
   one with Direct3D sprite and tile caches. Needs `IDirectDraw7` patched the
   way `IDirectDraw2` is, with `DDSURFACEDESC2`.
-- **A conformance harness** (`tools/conformance.py`), as RA2's: boot milestones
-  from the debug log and `[ods]` lines, the frame checksums moving, lift health
-  against a baseline. Fails on regression.
 - **A playtest suite**: the menus, character creation, the first mission, a
   fight, a save and a load, the world map.
 - **`--original`**: run the shipping machine code under the same host, to tell

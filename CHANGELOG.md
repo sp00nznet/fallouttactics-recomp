@@ -23,6 +23,8 @@ All notable changes to this project. The format follows
   first mission, and a squad move order.
 - A netlab recipe (`projects/fallouttactics.env` in recomp-netlab).
 - Sound: Miles' setup calls logged as `[miles]` lines.
+- `tools/conformance.py`: 9 boot milestones from a fresh start to the first
+  mission, and lift health, against `conformance.json`; netlab runs it as QA.
 
 ### Fixed
 

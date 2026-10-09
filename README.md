@@ -27,7 +27,7 @@ recompiled.
 | Sound | Miles (`mss32.dll`) runs natively: it starts, opens the device and a 3D provider, and streams the menu and mission music; not yet listened to |
 | Presenter (the Direct3D 11 window) | the default display: the game in its own window, scaled, with blurred bars (from Red Alert 2); shown on a virtual monitor, live mouse play not yet tried |
 | Native Linux | not yet (needs Miles Sound System on win32hle) |
-| Conformance harness | not yet |
+| Conformance harness | `tools/conformance.py`: **9/9** milestones from a fresh start to the first mission (Miles up, menu music, the mission's music), lift 0 errors, against `conformance.json`; fails on regression |
 
 [bringup.md](docs/bringup.md) is the log of each wall and its fix.
 
@@ -124,6 +124,10 @@ build\ft.exe --run -- -window -dx3               # play, in the presenter window
 build\ft.exe --headless --run --watchdog 60 -- -window -dx3 -nosound
 build\ft.exe --headless --run --record out.mp4 --frames 900 -- -window -dx3 -nosound
 build\ft.exe --headless --run --debuglog -- -window -dx3 -nosound   # the game's own log
+```
+
+```
+py -3 tools\conformance.py                       # boot to the first mission, scored against conformance.json
 ```
 
 Scripted input (headless): `--move x,y@s`, `--click [c][s][a]+x,y@s`,
