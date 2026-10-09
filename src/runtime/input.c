@@ -382,6 +382,18 @@ static const char* select_item(int dlg, int ctrl, int n, LONG* shift) {
     return combo ? "combo" : "list";
 }
 
+/* A key message's lParam as the keyboard makes it: repeat count 1, the scan
+ * code, the extended bit for the keys on the extended block (arrows, Home,
+ * Insert...), and on a key-up the previous-state and transition bits. Fallout
+ * Tactics maps its keys (keys.cfg) by scan code: with lParam = 1 the arrows,
+ * which scroll the map, did nothing. */
+static LPARAM key_lparam(int vk, int up) {
+    UINT sc = MapVirtualKeyA((UINT)vk, MAPVK_VK_TO_VSC);
+    int ext = (vk >= VK_PRIOR && vk <= VK_DOWN) || vk == VK_INSERT || vk == VK_DELETE ||
+              vk == VK_DIVIDE || vk == VK_NUMLOCK || vk == VK_LWIN || vk == VK_RWIN || vk == VK_APPS;
+    return (LPARAM)(1u | (sc & 0xFF) << 16 | (ext ? 1u << 24 : 0) | (up ? 0xC0000000u : 0));
+}
+
 static int cmp_ev(const void* a, const void* b) {
     double d = ((const ev_t*)a)->t - ((const ev_t*)b)->t;
     return d < 0 ? -1 : d > 0;
@@ -434,15 +446,15 @@ static DWORD WINAPI script(LPVOID unused) {
             fprintf(stderr, "[input] %.1fs key %s%s%s0x%X\n", e->t, e->y & 1 ? "Ctrl-" : "",
                     e->y & 2 ? "Shift-" : "", e->y & 4 ? "Alt-" : "", e->x);
             for (int m = 0; m < 3; m++)
-                if (e->y & 1 << m) PostMessageA(h, WM_KEYDOWN, mvk[m], 1);
+                if (e->y & 1 << m) PostMessageA(h, WM_KEYDOWN, mvk[m], key_lparam(mvk[m], 0));
             InterlockedExchange(&g_mods, e->y);
-            PostMessageA(h, WM_KEYDOWN, e->x, 1);
+            PostMessageA(h, WM_KEYDOWN, e->x, key_lparam(e->x, 0));
             Sleep(150);
-            PostMessageA(h, WM_KEYUP, e->x, 0xC0000001);
+            PostMessageA(h, WM_KEYUP, e->x, key_lparam(e->x, 1));
             Sleep(500);         /* ponytail: the handler reads the modifiers when it runs; a busy frame longer than this would miss them */
             InterlockedExchange(&g_mods, 0);
             for (int m = 0; m < 3; m++)
-                if (e->y & 1 << m) PostMessageA(h, WM_KEYUP, mvk[m], 0xC0000001);
+                if (e->y & 1 << m) PostMessageA(h, WM_KEYUP, mvk[m], key_lparam(mvk[m], 1));
             continue;
         }
         if (e->kind == 'd') {

@@ -112,3 +112,11 @@ window visible on the desktop. The presenter covered it, so everything was
 clipped away. Headless had the same bug waiting for any window over that
 spot. A clipper given a window now gets the whole virtual screen as its clip
 list instead (host.md), and the presenter shows the game.
+
+## 9. Keys by scan code
+
+Escape worked, but the arrow keys did not scroll the map. The scripted
+input posted `WM_KEYDOWN` with `lParam = 1`, no scan code and no extended bit,
+and the game maps its keys (`core\keys.cfg`: `right = {scrollRight}`) by scan
+code. `input.c` now builds the lParam the keyboard would, and
+`tools/scripts/scroll.args` scrolls to the village.
