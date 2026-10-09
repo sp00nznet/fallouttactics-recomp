@@ -131,3 +131,20 @@ the machine around their native call, as the bridge does, and in `--original`
 there is no machine. They skip that there. The shipping code then reaches the
 first mission with `to_mission.args` exactly as the lifted code does, the same
 `[ods]` warnings included.
+
+## 11. A 43-minute chunk
+
+Setup.cmd's first run from a clean clone built with MSVC (the farm uses
+clang-cl), and one chunk, `recomp_0027.c`, took 43 minutes of the build's
+45. It holds `sub_00650640`, the options loader (every `bos.cfg` key), and 22
+alias entries inside it: catch continuations, which have to be dispatchable,
+so each is lifted as its own function from there to the end of the body.
+That is 23 overlapping copies of up to 18,000 lines. Size alone is not the
+problem: `recomp_0005.c` has a 21,000-line body and compiles in normal time.
+With `#pragma optimize("", off)` around that family the chunk compiles in
+2 minutes, and the loader runs once, at start. `run_lift.py` `COLD` names the
+range.
+
+The first conformance run of that build missed three milestones (no primary
+surface logged, no picture, no mission); eight runs after it passed 9/9, and
+the harness now keeps its log.

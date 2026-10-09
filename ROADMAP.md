@@ -12,8 +12,9 @@
   way `IDirectDraw2` is, with `DDSURFACEDESC2`.
 - **A playtest suite**: the menus, character creation, the first mission, a
   fight, a save and a load, the world map.
-- **Setup.cmd**, the Quick start: find the GOG install or unpack the
-  installer, catalog, lift, build, and leave a launcher.
+- **One missed conformance run.** One run in nine of the MSVC build never
+  logged its primary surface; eight in a row passed after it. The harness
+  now keeps `work/conformance.log`, so the next one comes with its evidence.
 
 ## Later
 

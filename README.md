@@ -48,8 +48,24 @@ You need **your own copy of Fallout Tactics**: the GOG release
 from the game is in this repository and nothing is downloaded for you. The
 lifted C is generated on your machine from your copy and is never distributed.
 
-There is no one-click `Setup.cmd` yet ([ROADMAP.md](ROADMAP.md)); the steps
-below are the whole of it.
+### Quick start
+
+1. Download this repository (the green **Code** button, then **Download ZIP**)
+   and unzip it somewhere with 4 GB free.
+2. Double-click **`Setup.cmd`**.
+
+It checks for Python 3.10+, the `pefile` and `capstone` packages, the pcrecomp
+toolkit, Visual Studio 2022 with the C++ x86 tools, CMake and Ninja, and
+**asks** before installing anything. It finds your GOG install (or the GOG
+installer beside this folder or in Downloads, which it unpacks with
+innoextract without running it, again asking first) and puts the game in
+`game\`. Then it catalogs, lifts and builds. A rerun skips finished steps. If
+it stops, it says why in one sentence; the details are in `setup.log`.
+
+It ends with `Fallout Tactics (recomp).cmd` in this folder: double-click it to
+play. F10 opens the settings.
+
+Setup.cmd runs exactly the commands in *Step by step*.
 
 ### Step by step
 
@@ -108,9 +124,11 @@ some-folder\
 The usual trip-ups: `python` opening the Microsoft Store (that is Windows'
 alias; use `py -3`), and a PATH change that needs a new terminal window.
 
-So far the build has been made on the netlab farm (clang-cl, into
-`build-farm\ft.exe`); `build.cmd` is the same CMake project with MSVC, and these
-steps have not yet been run end to end from a clean folder.
+Setup.cmd was run end to end from a clean clone on 2026-10-09 (the GOG
+installer unpacked, MSVC build, conformance 9/9 on the result). Its build
+took 45 minutes, 43 of them one chunk that the lift now compiles without
+optimisation (2 minutes in a test compile, docs/bringup.md 11); a full MSVC
+build with that change has not been timed yet.
 
 ## Usage
 

@@ -19,6 +19,8 @@ message and exits 0, so it can sit in CI without the corpus.
     py -3 tools/conformance.py              # run, compare, print the table
     py -3 tools/conformance.py --update     # ...and accept the result as the baseline
 
+The run's whole output is kept in work/conformance.log.
+
 --exe or FT_EXE picks another build (default build/ft.exe, else build-farm/ft.exe).
 """
 import argparse
@@ -68,6 +70,8 @@ def boot(seconds):
     except subprocess.TimeoutExpired as e:
         out, code = (e.stdout or '') + (e.stderr or ''), 'timeout'
         out = out if isinstance(out, str) else out.decode(errors='replace')
+    with open(os.path.join(ROOT, 'work', 'conformance.log'), 'w', encoding='utf-8') as f:
+        f.write(out)                    # the evidence when a milestone is missed
     passed = [name for name, pat in MILESTONES
               if (re.search(pat, out) if pat else distinct_frames(out) >= 5)]
     last = [l for l in out.splitlines() if l.startswith(('===', '[not-lifted]', '[watchdog]'))]

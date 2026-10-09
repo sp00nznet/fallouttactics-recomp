@@ -26,6 +26,12 @@ All notable changes to this project. The format follows
 - `tools/conformance.py`: 9 boot milestones from a fresh start to the first
   mission, and lift health, against `conformance.json`; netlab runs it as QA.
 - `tools/scripts/scroll.args`: the map scrolled by the arrow keys.
+- `Setup.cmd`, the Quick start: finds the GOG install or unpacks the GOG
+  installer (innoextract), then catalogs, lifts, builds and leaves
+  `Fallout Tactics (recomp).cmd`. Tested end to end from a clean clone.
+- `run_lift.py` `COLD`: ranges compiled unoptimised. The options loader
+  and its 22 alias entries took MSVC 43 minutes at /O2, 2 minutes without.
+- `tools/conformance.py` keeps the run's output in `work/conformance.log`.
 
 ### Fixed
 

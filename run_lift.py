@@ -56,6 +56,16 @@ HOOKS = {
     0x006BEEC0: 'debuglog',
 }
 
+# Code compiled without optimisation: [lo, hi) ranges whose bodies are wrapped
+# in #pragma optimize("", off). MSVC's optimiser spent 43 minutes on the one
+# chunk holding 0x00650640, the options loader (every bos.cfg key, read once
+# at start), lifted 23 times over: its body and the 22 alias entries inside it
+# (catch continuations), each lifted from there to the end. Unoptimised, the
+# chunk compiles in 2 minutes; the loader runs once. docs/bringup.md, 11.
+COLD = [
+    (0x00650640, 0x00654A40),   # options load: misc.*, game.*, net.*, render.*, sound.*
+]
+
 # The GOG release's BOS.exe, version 1.27 (Patch 2): its PE timestamp.
 EXE_STAMP = 0x3B16DC4D
 
@@ -219,6 +229,9 @@ def main():
         except Exception as e:                      # noqa: BLE001 -- counted, not hidden
             body = '/* ERROR %s: %s */\nvoid %s(void) { }\n' % (name, e, name)
             errors += 1
+        if any(lo <= addr < hi for lo, hi in COLD):
+            body = ('#ifdef _MSC_VER\n#pragma optimize("", off)\n#endif\n' + body.rstrip('\n') +
+                    '\n#ifdef _MSC_VER\n#pragma optimize("", on)\n#endif\n')
         chunk.append((body, addr, name))
         entries.append((addr, name))
         if len(chunk) >= args.split:
