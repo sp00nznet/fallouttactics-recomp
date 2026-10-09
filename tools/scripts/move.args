@@ -1,0 +1,9 @@
+# To the first mission (the briefing skipped by Escape),
+# then select Mick and send him across the fence.
+--key 27@8 --key 27@12
+--move 660,115@18 --click 660,115@19
+--move 660,115@23 --click 660,115@24
+--move 190,406@29 --click 190,406@30
+--key 27@40 --key 27@46
+--move 325,140@60 --click 325,140@61
+--move 520,300@64 --click 520,300@65

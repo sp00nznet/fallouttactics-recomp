@@ -1,0 +1,51 @@
+# Build output
+build/
+build-*/
+out/
+cmake-build-*/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+
+# IDE
+.vs/
+.vscode/
+*.user
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# --- Retail game files: NOT redistributed (REPO_RULES section 3) ---
+# Fallout Tactics (c) 2001 Interplay / Bethesda. Bring your own copy (GOG).
+game/
+/game
+setup_fallout_tactics_*.exe
+setup_fallout_tactics_*.bin
+*.exe
+*.EXE
+*.dll
+*.DLL
+*.bos
+*.pck
+*.zip
+
+# Generated from the binary, never committed: the lifted C, the catalog,
+# RTTI/vtable dumps and every other analysis of BOS.exe.
+src/recomp/gen/
+work/
+
+# Recordings and logs of runs
+*.mp4
+*.log
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Made by Setup.cmd / setup.sh
+* (recomp).cmd
+* (recomp).sh
