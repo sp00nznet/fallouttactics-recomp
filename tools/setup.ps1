@@ -60,7 +60,7 @@ function Winget-Install($id) {
 Clear-Host
 Say "Fallout Tactics - static recompilation setup" 'White'
 Say "You need your copy of Fallout Tactics from GOG (installed, or its installer) and about 4 GB free."
-Say "The function catalog, the lift and the build take 20 to 40 minutes, once."
+Say "The function catalog, the lift and the build take 20 to 60 minutes, once."
 
 # ---------------------------------------------------------------- tools
 Step 1 "Checking the tools the pipeline needs"
@@ -206,7 +206,7 @@ else {
   Run "Lifting" ($pyargs + @('run_lift.py', '--all'))
 }
 
-Step 6 "Building build\ft.exe (15 to 30 minutes)"
+Step 6 "Building build\ft.exe (15 to 45 minutes)"
 if ((Test-Path 'build\ft.exe') -and -not $Force) { Say "  Already done (skipping)." }
 else {
   Run "Compiling" @('cmd', '/c', (Join-Path $Root 'build.cmd'))
