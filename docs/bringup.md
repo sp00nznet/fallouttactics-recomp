@@ -74,3 +74,41 @@ have; whether the shipping exe logs them too is not yet checked:
 [ods] C:\dev\bos\game\entity\entity.cpp(1313): warning: Weapon: Unarmed: File does not exist: entities/weapons/Unarmed/Human_Punch_Basic.ent
 [ods] C:\dev\bos\game\entity\entity.cpp(1313): warning: Weapon: Unarmed: File does not exist: entities/weapons/Unarmed/Human_Kick_Basic.ent
 ```
+
+## 6. Sound
+
+Run without `-nosound` (and with `--mute`, so the session is silent), Miles
+comes up natively through native32 and the game plays on into the mission.
+The host logs Miles' setup calls (host.md):
+
+```
+[miles] AIL_startup -> 1
+[miles] AIL_waveOutOpen -> 0, driver 13D32308 (ok)
+[miles] AIL_open_3D_provider -> 4 (The A3D library could not be loaded)
+[miles] AIL_open_3D_provider -> 8 (Unable to initialize DirectSound 3D 7+ support)
+[miles] AIL_open_3D_provider -> 0 (ok)
+[miles] AIL_open_stream(G:/recomp/pc/fallouttactics/game/core/music/gui/MX_ENV_MENU_MAIN2.mp3) -> 13D78090
+[miles] AIL_open_stream(G:/recomp/pc/fallouttactics/game/core/music/mission/MX_ENV_DES2.mp3) -> 13D78090
+```
+
+The game probes each 3D provider in `miles\`; A3D and the hardware ones fail
+as on any current PC, the software ones open. Nobody has listened to it yet.
+
+## 7. The game's window was on the screen
+
+In `-window` mode the game sets its window's extended style outright
+(`0x0078489C`: `SetWindowLongA(hwnd, GWL_EXSTYLE, ...)`, then `ShowWindow`),
+which took off the layered, alpha-0, click-through bits the host had put on.
+Every headless run until then had a blank white 800x600 window on the real
+screen. Now a top-level window keeps those bits whatever the game sets.
+
+## 8. The presenter was black: the window clipper
+
+In the presenter the window opened and drew at 21 pictures a second, all
+black, and the host's own recording of the primary was black too
+(`checksum 00000000`). In `-window` mode the game attaches a clipper bound to
+its window to the primary, and DirectDraw clips each blit to the part of that
+window visible on the desktop. The presenter covered it, so everything was
+clipped away. Headless had the same bug waiting for any window over that
+spot. A clipper given a window now gets the whole virtual screen as its clip
+list instead (host.md), and the presenter shows the game.

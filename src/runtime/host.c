@@ -171,6 +171,21 @@ static void shim_CreateWindowExA(void) {
     g_esp += 4 + 12 * 4;
 }
 
+/* In -window mode the game sets its window's extended style outright
+ * (0x0078489C: SetWindowLongA(hwnd, GWL_EXSTYLE, ...), then ShowWindow),
+ * which took the layered, click-through bits off: the game's own window,
+ * blank and white, came up on the real screen in every headless run. A
+ * top-level window keeps them. */
+static void shim_SetWindowLongA(void) {
+    HWND h = (HWND)(uintptr_t)ARG(0);
+    int i = (int)ARG(1);
+    LONG v = (LONG)ARG(2);
+    if (i == GWL_EXSTYLE && !(GetWindowLongA(h, GWL_STYLE) & WS_CHILD)) v |= HL_EXSTYLE;
+    g_eax = (uint32_t)SetWindowLongA(h, i, v);
+    if (i == GWL_EXSTYLE && (v & WS_EX_LAYERED)) SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
+    g_esp += 4 + 3 * 4;
+}
+
 /* ---- the virtual screen ---------------------------------------------------
  * The game was written for an exclusive fullscreen window, whose client area
  * IS the screen: it offsets drawing into the primary by window positions (the
@@ -641,10 +656,45 @@ static HRESULT WINAPI hl2_SetDisplayMode(IDirectDraw* dd, DWORD w, DWORD h, DWOR
     return set_mode(w, h, bpp);
 }
 
+/* Clippers. In -window mode the game clips its blits into the primary to its
+ * window (IDirectDrawClipper::SetHWnd), and DirectDraw then clips to the part
+ * of that window visible on the real desktop: with the presenter in front of
+ * it, all of it was clipped away and the picture stayed black, and headless
+ * any window over that spot would have cut holes in it. The primary is
+ * virtual, so a clipper given a window gets the whole virtual screen as its
+ * clip list instead. */
+typedef HRESULT (WINAPI *ddc_sethwnd_t)(IDirectDrawClipper*, DWORD, HWND);
+typedef HRESULT (WINAPI *dd_clipper_t)(IDirectDraw*, DWORD, LPDIRECTDRAWCLIPPER*, IUnknown*);
+static ddc_sethwnd_t g_real_sethwnd;
+static dd_clipper_t g_real_clipper[2];
+
+static HRESULT WINAPI hl_SetHWnd(IDirectDrawClipper* c, DWORD flags, HWND h) {
+    struct { RGNDATAHEADER h; RECT r; } rgn = { { sizeof(RGNDATAHEADER), RDH_RECTANGLES, 1, sizeof(RECT) } };
+    (void)flags, (void)h;
+    SetRect(&rgn.r, 0, 0, 4096, 4096);
+    rgn.h.rcBound = rgn.r;
+    return c->lpVtbl->SetClipList(c, (LPRGNDATA)&rgn, 0);
+}
+
+static HRESULT create_clipper(int v, IDirectDraw* dd, DWORD f, LPDIRECTDRAWCLIPPER* out, IUnknown* outer) {
+    HRESULT hr = g_real_clipper[v](dd, f, out, outer);
+    if (hr == DD_OK && !g_real_sethwnd) patch(*(void***)*out, 8, (void*)hl_SetHWnd, (void**)&g_real_sethwnd);
+    return hr;
+}
+
+static HRESULT WINAPI hl1_CreateClipper(IDirectDraw* dd, DWORD f, LPDIRECTDRAWCLIPPER* out, IUnknown* outer) {
+    return create_clipper(0, dd, f, out, outer);
+}
+
+static HRESULT WINAPI hl2_CreateClipper(IDirectDraw* dd, DWORD f, LPDIRECTDRAWCLIPPER* out, IUnknown* outer) {
+    return create_clipper(1, dd, f, out, outer);
+}
+
 /* Patched once per interface: every object of a version shares its vtable. */
 static void patch_dd(int v, IDirectDraw* dd) {
     void** vt = *(void***)dd;
     if (g_dd[v].surf) return;
+    patch(vt, 4, v ? (void*)hl2_CreateClipper : (void*)hl1_CreateClipper, (void**)&g_real_clipper[v]);
     patch(vt, 0, v ? (void*)hl2_QueryInterface : (void*)hl1_QueryInterface, (void**)&g_dd[v].qi);
     patch(vt, 2, v ? (void*)hl2_Release : (void*)hl1_Release, (void**)&g_dd[v].release);
     patch(vt, 6, v ? (void*)hl2_CreateSurface : (void*)hl1_CreateSurface, (void**)&g_dd[v].surf);
@@ -965,6 +1015,66 @@ static void shim_timeKillEvent(void) {
     { "timeSetEvent", shim_timeSetEvent }, \
     { "timeKillEvent", shim_timeKillEvent }
 
+/* Miles Sound System (mss32.dll, in the game folder) runs natively; its
+ * setup calls are logged with their results, so a run shows whether sound
+ * came up, which device and 3D provider it got and which streams it opened.
+ * The per-sample calls are not: the game makes thousands. */
+static uint32_t miles_call(const char* name, int nargs) {
+    typedef uint32_t (WINAPI *f0)(void);
+    typedef uint32_t (WINAPI *f1)(uint32_t);
+    typedef uint32_t (WINAPI *f2)(uint32_t, uint32_t);
+    typedef uint32_t (WINAPI *f3)(uint32_t, uint32_t, uint32_t);
+    typedef uint32_t (WINAPI *f4)(uint32_t, uint32_t, uint32_t, uint32_t);
+    FARPROC p = GetProcAddress(GetModuleHandleA("mss32.dll"), name);
+    uint32_t a0 = ARG(0), a1 = ARG(1), a2 = ARG(2), a3 = ARG(3), r;
+    g_esp += 4 + 4 * nargs;
+    /* as the native bridge does: Miles' own thread calls back into the game */
+    mach_leave();
+    r = !p ? 0 : nargs == 0 ? ((f0)p)() : nargs == 1 ? ((f1)p)(a0) : nargs == 2 ? ((f2)p)(a0, a1)
+      : nargs == 3 ? ((f3)p)(a0, a1, a2) : ((f4)p)(a0, a1, a2, a3);
+    mach_enter();
+    return r;
+}
+
+static const char* miles_error(void) {
+    typedef const char* (WINAPI *last_t)(void);
+    last_t f = (last_t)GetProcAddress(GetModuleHandleA("mss32.dll"), "_AIL_last_error@0");
+    const char* e = f ? f() : NULL;
+    return e && *e ? e : "-";
+}
+
+static void shim_AIL_startup(void) {
+    g_eax = miles_call("_AIL_startup@0", 0);
+    fprintf(stderr, "[miles] AIL_startup -> %u\n", g_eax);
+}
+
+static void shim_AIL_waveOutOpen(void) {
+    uint32_t pdig = ARG(0);
+    g_eax = miles_call("_AIL_waveOutOpen@16", 4);
+    fprintf(stderr, "[miles] AIL_waveOutOpen -> %u, driver %08X (%s)\n", g_eax, pdig ? MEM32(pdig) : 0,
+            g_eax ? miles_error() : "ok");
+}
+
+static void shim_AIL_open_3D_provider(void) {
+    g_eax = miles_call("_AIL_open_3D_provider@4", 1);
+    fprintf(stderr, "[miles] AIL_open_3D_provider -> %u (%s)\n", g_eax, g_eax ? miles_error() : "ok");
+}
+
+static void shim_AIL_open_stream(void) {
+    const char* file = gstr(ARG(1));
+    static char name[MAX_PATH];
+    strncpy(name, file, sizeof name - 1);
+    g_eax = miles_call("_AIL_open_stream@12", 3);
+    fprintf(stderr, "[miles] AIL_open_stream(%s) -> %08X%s%s\n", name, g_eax, g_eax ? "" : " ",
+            g_eax ? "" : miles_error());
+}
+
+#define MILES_SHIMS \
+    { "_AIL_startup@0", shim_AIL_startup }, \
+    { "_AIL_waveOutOpen@16", shim_AIL_waveOutOpen }, \
+    { "_AIL_open_3D_provider@4", shim_AIL_open_3D_provider }, \
+    { "_AIL_open_stream@12", shim_AIL_open_stream }
+
 #define GUEST_SHIMS \
     { "FindResourceA", shim_FindResourceA }, \
     { "LoadResource", shim_LoadResource }, \
@@ -975,13 +1085,15 @@ static void shim_timeKillEvent(void) {
     { "GetCommandLineA", shim_GetCommandLineA }, \
     { "OutputDebugStringA", shim_OutputDebugStringA }
 
-static native32_shim_t g_shims[] = { GUEST_SHIMS, TIMER_SHIMS };
+static native32_shim_t g_shims[] = { GUEST_SHIMS, TIMER_SHIMS, MILES_SHIMS };
 
 static native32_shim_t g_headless_shims[] = {
     GUEST_SHIMS,
     TIMER_SHIMS,
+    MILES_SHIMS,
     { "MessageBoxA", shim_MessageBoxA },
     { "CreateWindowExA", shim_CreateWindowExA },
+    { "SetWindowLongA", shim_SetWindowLongA },
     { "ShowWindow", shim_ShowWindow },
     { "RegisterClassA", shim_RegisterClassA },
     { "RegisterClassExA", shim_RegisterClassExA },

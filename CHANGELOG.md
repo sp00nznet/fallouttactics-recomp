@@ -22,6 +22,16 @@ All notable changes to this project. The format follows
 - `tools/scripts/to_mission.args` and `move.args`: from a fresh start to the
   first mission, and a squad move order.
 - A netlab recipe (`projects/fallouttactics.env` in recomp-netlab).
+- Sound: Miles' setup calls logged as `[miles]` lines.
+
+### Fixed
+
+- The game's window was on the real screen in every headless run: in
+  `-window` mode it sets its extended style, which dropped the host's
+  invisible-window bits. `SetWindowLongA` now keeps them.
+- The presenter was black: the game's window clipper clipped every blit to
+  the part of its (covered) window on the desktop. A clipper bound to a
+  window now clips to the whole virtual screen.
 
 The game boots, plays its movies, runs its menus and character selection, and
-plays the first mission, headless.
+plays the first mission, with sound, headless or in the presenter.

@@ -13,7 +13,7 @@ newest pcrecomp host, with what is specific to that game taken out.
 This is not a source port or a reimplementation: it runs the game's own code,
 recompiled.
 
-## Status: **v0.1.0-dev, early.** Boots to the main menu and into the first mission, headless; Windows only so far.
+## Status: **v0.1.0-dev, early.** Boots to the main menu and into the first mission, with sound, headless or in its own window; Windows only so far.
 
 | Stage | State |
 |---|---|
@@ -24,8 +24,8 @@ recompiled.
 | Host (`ft.exe`, 32-bit, pcrecomp `native32`) | the intro movies, main menu, Single Player, character selection, the Brotherhood movie, the first briefing and the first mission (Brahmin Wood) with a squad move order, headless ([bringup.md](docs/bringup.md)) |
 | Display | DirectX 3 path (`-dx3`), on a virtual primary the host owns; DirectX 7 refused for now ([host.md](docs/host.md)) |
 | Headless mode | `--headless --record out.mp4`: hidden window, no mode change, the primary recorded to ffmpeg |
-| Sound | not tried yet: every run so far is `-nosound` (Miles, `mss32.dll`) |
-| Presenter (the Direct3D 11 window) | built in, from Red Alert 2; not yet run with this game |
+| Sound | Miles (`mss32.dll`) runs natively: it starts, opens the device and a 3D provider, and streams the menu and mission music; not yet listened to |
+| Presenter (the Direct3D 11 window) | the default display: the game in its own window, scaled, with blurred bars (from Red Alert 2); shown on a virtual monitor, live mouse play not yet tried |
 | Native Linux | not yet (needs Miles Sound System on win32hle) |
 | Conformance harness | not yet |
 
@@ -120,6 +120,7 @@ Everything after `--` is the game's own command line (`-window`, `-dx3`,
 
 ```
 build\ft.exe                                     # dry run: map and bind, print the entry point
+build\ft.exe --run -- -window -dx3               # play, in the presenter window (F12 scaling, F10 settings)
 build\ft.exe --headless --run --watchdog 60 -- -window -dx3 -nosound
 build\ft.exe --headless --run --record out.mp4 --frames 900 -- -window -dx3 -nosound
 build\ft.exe --headless --run --debuglog -- -window -dx3 -nosound   # the game's own log

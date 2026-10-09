@@ -2,10 +2,11 @@
 
 ## Next
 
-- **Sound.** Every run so far is `-nosound`. Miles (`mss32.dll`, 60 imports,
-  EOS and stream callbacks into the game) through native32 on Windows.
-- **The presenter.** It is built in (from Red Alert 2), but has not been run
-  with this game: the game in its own Direct3D 11 window, scaling, fullscreen.
+- **Listen to the sound.** Miles comes up and streams music (docs/bringup.md
+  6); nobody has heard it yet, and the samples (EOS callbacks) are untested.
+- **Play in the presenter.** It shows the game; live mouse and keys, F11
+  fullscreen and the window's first size (taken from the primary monitor's
+  work area) are untried with this game.
 - **DirectX 7 on the virtual display.** The game's default display, and the
   one with Direct3D sprite and tile caches. Needs `IDirectDraw7` patched the
   way `IDirectDraw2` is, with `DDSURFACEDESC2`.

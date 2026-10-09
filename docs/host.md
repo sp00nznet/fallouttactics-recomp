@@ -22,6 +22,8 @@ count from the start of the game, not from RA2's main-menu dialog.
 | `RegisterClassExA` | virtual display | the game registers its window class with the Ex call; RA2 used `RegisterClassA`. Same wrap: activation messages always say "active" |
 | `OutputDebugStringA` | always | the game reports errors this way (a missing file, a fatal error with its usage text): printed as `[ods]` |
 | `GetProcAddress` | virtual display | `DirectDrawCreateEx` is refused (below) |
+| `SetWindowLongA` | virtual display | in `-window` mode the game sets its window's `GWL_EXSTYLE` outright, which took the host's layered, alpha-0, click-through bits off and put a white window on the real screen; a top-level window keeps them |
+| `_AIL_startup`, `_AIL_waveOutOpen`, `_AIL_open_3D_provider`, `_AIL_open_stream` | always | Miles runs natively; its setup calls are logged as `[miles]` lines with their results and `AIL_last_error`. The machine is given up around them, as the native bridge does, because Miles calls back into the game from its own thread |
 
 Everything after `--` on the host's command line becomes the game's command
 line (`GetCommandLineA`), so `-window -dx3 -nosound` reach it. `--args FILE`
@@ -48,6 +50,12 @@ unpatched `IDirectDraw2::CreateSurface`, so its primary was the real one. Now
 `SetDisplayMode`, whose v2 form also takes a refresh rate and flags), and
 `IDirectDraw4` and `IDirectDraw7` are answered `E_NOINTERFACE`, so no interface
 that could reach the real screen is ever handed out.
+
+Clippers: in `-window` mode the game clips its blits into the primary to its
+window (`IDirectDrawClipper::SetHWnd`), and DirectDraw clips to the part of the
+window visible on the real desktop. The presenter covers it, so the picture
+was black. `CreateClipper` is patched on both interfaces, and `SetHWnd`
+becomes a clip list covering the whole virtual screen.
 
 The mode is 800x600x32 (`core\bos.cfg`); with `-window` the game never calls
 `SetDisplayMode`, so the host's default mode is that size.
