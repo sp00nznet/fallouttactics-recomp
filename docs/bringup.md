@@ -68,7 +68,8 @@ bar refilling. `tools/scripts/move.args` selects Mick and clicks across the
 fence, and he walks there.
 
 The game logs two warnings on the way in, about files its data does not
-have; whether the shipping exe logs them too is not yet checked:
+have. The shipping code logs them too (`--original`, section 10), so they
+are the game's own:
 
 ```
 [ods] C:\dev\bos\game\entity\entity.cpp(1313): warning: Weapon: Unarmed: File does not exist: entities/weapons/Unarmed/Human_Punch_Basic.ent
@@ -120,3 +121,13 @@ input posted `WM_KEYDOWN` with `lParam = 1`, no scan code and no extended bit,
 and the game maps its keys (`core\keys.cfg`: `right = {scrollRight}`) by scan
 code. `input.c` now builds the lParam the keyboard would, and
 `tools/scripts/scroll.args` scrolls to the village.
+
+## 10. `--original`
+
+`--original` runs the shipping machine code under the same host, shims and
+scripted input: the reference a lifted run is compared against. Its first
+run faulted inside the host, a write to `0x000000B0`: the Miles shims give up
+the machine around their native call, as the bridge does, and in `--original`
+there is no machine. They skip that there. The shipping code then reaches the
+first mission with `to_mission.args` exactly as the lifted code does, the same
+`[ods]` warnings included.

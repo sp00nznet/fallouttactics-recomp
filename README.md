@@ -135,6 +135,9 @@ Scripted input (headless): `--move x,y@s`, `--click [c][s][a]+x,y@s`,
 seconds after the game starts. `--args FILE` reads more arguments from a file
 (`tools\scripts\*.args`).
 
+`--original` runs the shipping machine code under the same host and input
+instead of the lifted C: where the two differ, the lift is wrong.
+
 Diagnostics: `--debuglog` (the game's compiled-out debug printf, revived),
 `--native-trace` (every call into Windows), `--callbacks`, `--probe VA`, and
 with a `-DFT_TRACE=ON` build `--calltrace FILE` and the other pcrecomp trace

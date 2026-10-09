@@ -25,6 +25,7 @@ All notable changes to this project. The format follows
 - Sound: Miles' setup calls logged as `[miles]` lines.
 - `tools/conformance.py`: 9 boot milestones from a fresh start to the first
   mission, and lift health, against `conformance.json`; netlab runs it as QA.
+- `tools/scripts/scroll.args`: the map scrolled by the arrow keys.
 
 ### Fixed
 
@@ -34,6 +35,10 @@ All notable changes to this project. The format follows
 - The presenter was black: the game's window clipper clipped every blit to
   the part of its (covered) window on the desktop. A clipper bound to a
   window now clips to the whole virtual screen.
+- Scripted keys carry their scan code and extended bit: the game maps its
+  keys by scan code, so the arrows did not scroll the map.
+- `--original` faulted in the Miles shims, which gave up a machine the
+  shipping code does not have.
 
 The game boots, plays its movies, runs its menus and character selection, and
 plays the first mission, with sound, headless or in the presenter.

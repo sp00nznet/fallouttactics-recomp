@@ -1028,11 +1028,12 @@ static uint32_t miles_call(const char* name, int nargs) {
     FARPROC p = GetProcAddress(GetModuleHandleA("mss32.dll"), name);
     uint32_t a0 = ARG(0), a1 = ARG(1), a2 = ARG(2), a3 = ARG(3), r;
     g_esp += 4 + 4 * nargs;
-    /* as the native bridge does: Miles' own thread calls back into the game */
-    mach_leave();
+    /* as the native bridge does: Miles' own thread calls back into the game.
+     * --original runs the machine code itself and has no machine to give up. */
+    if (!g_original) mach_leave();
     r = !p ? 0 : nargs == 0 ? ((f0)p)() : nargs == 1 ? ((f1)p)(a0) : nargs == 2 ? ((f2)p)(a0, a1)
       : nargs == 3 ? ((f3)p)(a0, a1, a2) : ((f4)p)(a0, a1, a2, a3);
-    mach_enter();
+    if (!g_original) mach_enter();
     return r;
 }
 

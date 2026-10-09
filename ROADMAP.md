@@ -12,8 +12,6 @@
   way `IDirectDraw2` is, with `DDSURFACEDESC2`.
 - **A playtest suite**: the menus, character creation, the first mission, a
   fight, a save and a load, the world map.
-- **`--original`**: run the shipping machine code under the same host, to tell
-  lift bugs from host bugs (oracle.c is in, untried here).
 - **Setup.cmd**, the Quick start: find the GOG install or unpack the
   installer, catalog, lift, build, and leave a launcher.
 
