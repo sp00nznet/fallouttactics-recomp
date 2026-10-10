@@ -13,7 +13,7 @@ newest pcrecomp host, with what is specific to that game taken out.
 This is not a source port or a reimplementation: it runs the game's own code,
 recompiled.
 
-## Status: **v0.1.0-dev, early.** Boots to the main menu and into the first mission, with sound, headless or in its own window; Windows only so far.
+## Status: **v0.1.0-dev, early.** Boots to the main menu and into the first mission, with sound, headless or in its own window, and has been played by hand into the first fight; Windows only so far.
 
 | Stage | State |
 |---|---|
@@ -25,7 +25,8 @@ recompiled.
 | Display | DirectX 3 path (`-dx3`), on a virtual primary the host owns; DirectX 7 refused for now ([host.md](docs/host.md)) |
 | Headless mode | `--headless --record out.mp4`: hidden window, no mode change, the primary recorded to ffmpeg |
 | Sound | Miles (`mss32.dll`) runs natively: it starts, opens the device and a 3D provider, and streams the menu and mission music; not yet listened to |
-| Presenter (the Direct3D 11 window) | the default display: the game in its own window, scaled, with blurred bars (from Red Alert 2); shown on a virtual monitor, live mouse play not yet tried |
+| Presenter (the Direct3D 11 window) | the default display: the game in its own window, scaled, with blurred bars (from Red Alert 2); played by hand with the mouse on a 200% display into the first mission's fight (2026-10-09) |
+| Debug mode | F10 menu or `--god` / `--one-hit`: the squad takes no damage, one hit kills, patched into the lifted damage function; builds and passes conformance, not yet tried in a fight ([debug.md](docs/debug.md)) |
 | Native Linux | not yet (needs Miles Sound System on win32hle) |
 | Conformance harness | `tools/conformance.py`: **9/9** milestones from a fresh start to the first mission (Miles up, menu music, the mission's music), lift 0 errors, against `conformance.json`; fails on regression |
 
