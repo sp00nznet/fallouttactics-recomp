@@ -6,6 +6,8 @@
  *   --dump 0x12345678+4096@60  at 60 s, that many bytes from there, as dwords
  *   --dump find-256+4096@61    the same from 256 bytes before the first --find hit
  *   --actors @60               at 60 s, every Actor: HP, max HP, SPECIAL, team words
+ *   --damage-log               each hit through the damage function, and what
+ *                              the debug mode made of it
  *   --hw-watch 0x12345678@60     from 60 s, a hardware write watch on that dword
  *                                 (find-0x363: that far before the first --find hit):
  *                              each write logs the lifted function doing it
@@ -35,13 +37,61 @@ static double g_actors_t = -1;                        /* --actors: when, or -1 *
 static HANDLE g_game_thread;
 static volatile LONG g_watch_hits;
 
-/* The debug mode: read by the lift's DEBUG_PATCHES in the damage function
- * (run_lift.py), set by --god and --one-hit or the presenter's F10 menu. */
-int ft_god, ft_one_hit;
+/* The debug mode: called by the lift's DEBUG_PATCHES (run_lift.py), set by
+ * --god, --one-hit, --ap, --ammo or the presenter's F10 menu. */
+int ft_god, ft_one_hit, ft_inf_ap, ft_inf_ammo;
+static int g_damage_log;                              /* --damage-log */
+static int readable(uint32_t a, uint32_t n);
+
+/* The damage function, about to subtract dmg from the actor's HP: what to
+ * subtract instead. The squad is player 1 (Actor+0x163). */
+uint32_t ft_damage(uint32_t actor, uint32_t dmg) {
+    int32_t hp = *(int32_t*)(uintptr_t)(actor + 0x281), d = (int32_t)dmg;
+    int squad = *(uint32_t*)(uintptr_t)(actor + 0x163) == 1u;
+    if (squad && ft_god) d = 0;
+    else if (!squad && ft_one_hit && d < hp) d = hp;
+    if (g_damage_log)
+        fprintf(stderr, "[damage] actor %08X player %d hp %d: %d%s\n", actor,
+                *(int32_t*)(uintptr_t)(actor + 0x163), hp, (int32_t)dmg,
+                d == (int32_t)dmg ? "" : d ? " (one hit kills: all of it)" : " (squad takes no damage: none)");
+    return (uint32_t)d;
+}
+
+/* After any change to an actor's action points (float, +0x289): the squad's
+ * filled back up to their most (int, +0xCAE). */
+void ft_ap(uint32_t actor) {
+    if (ft_inf_ap && *(uint32_t*)(uintptr_t)(actor + 0x163) == 1u)
+        *(float*)(uintptr_t)(actor + 0x289) = (float)*(int32_t*)(uintptr_t)(actor + 0xCAE);
+}
+
+/* The developers' infinite-ammunition switch (byte 0x008BDD98), as the
+ * weapon code reads it: at the start of a shot (shot = 1) or of a has-ammo
+ * test. --damage-log prints each shot with the rounds loaded: the loaded
+ * Ammo item is a handle at Weapon+0x830 (serial) / +0x832 (index), its
+ * count at +0x1AD. */
+int ft_ammo_switch(uint32_t weapon, int shot) {
+    if (shot && g_damage_log) {
+        uint32_t world = *(uint32_t*)(uintptr_t)0x008BC564u, table, e;
+        uint16_t serial = *(uint16_t*)(uintptr_t)(weapon + 0x830), idx = *(uint16_t*)(uintptr_t)(weapon + 0x832);
+        int rounds = -1;
+        if (idx && readable(world + 0x743, 4)) {
+            table = *(uint32_t*)(uintptr_t)(world + 0x743);
+            e = table + 8u * idx;
+            if (readable(e, 8) && *(uint16_t*)(uintptr_t)(e + 6) == serial && readable(*(uint32_t*)(uintptr_t)e + 0x1AD, 4))
+                rounds = *(int32_t*)(uintptr_t)(*(uint32_t*)(uintptr_t)e + 0x1AD);
+        }
+        fprintf(stderr, "[ammo] weapon %08X fires, %d rounds loaded%s\n", weapon, rounds,
+                ft_inf_ammo ? " (guns never run out: none used)" : "");
+    }
+    return ft_inf_ammo != 0;
+}
 
 int debug_arg(int argc, char** argv, int i) {
     if (!strcmp(argv[i], "--god")) { ft_god = 1; return 1; }
     if (!strcmp(argv[i], "--one-hit")) { ft_one_hit = 1; return 1; }
+    if (!strcmp(argv[i], "--ap")) { ft_inf_ap = 1; return 1; }
+    if (!strcmp(argv[i], "--ammo")) { ft_inf_ammo = 1; return 1; }
+    if (!strcmp(argv[i], "--damage-log")) { g_damage_log = 1; return 1; }
     if (i + 1 >= argc) return 0;
     if (!strcmp(argv[i], "--find")) {
         char* p = argv[i + 1];
@@ -132,7 +182,8 @@ static int readable(uint32_t a, uint32_t n) {
 }
 
 /* --actors@S: every Actor (its vtable, 0x0080C1D0, at the start), with the
- * fields the damage code reads: HP +0x281, max HP +0xCA6, SPECIAL +0x5E4,
+ * fields the damage code reads: HP +0x281, max HP +0xCA6, AP +0x289 (float)
+ * and their most +0xCAE, SPECIAL +0x5E4,
  * and the two words its player test compares, +0x1033 and +0x1035. */
 
 
@@ -152,9 +203,9 @@ static void actors_now(void) {
             if (p[k] != 0x0080C1D0u || (k + 0x1100 / 4) > words) continue;
             uint8_t* o = (uint8_t*)(p + k);
             const int32_t* s = (const int32_t*)(o + 0x5E4);
-            fprintf(stderr, "[actor] %08X idx %04X player %d hp %d/%d  1033=%04X 1035=%04X  SPECIAL %d %d %d %d %d %d %d\n",
+            fprintf(stderr, "[actor] %08X idx %04X player %d hp %d/%d ap %.1f/%d  1033=%04X 1035=%04X  SPECIAL %d %d %d %d %d %d %d\n",
                     (uint32_t)(uintptr_t)o, *(uint16_t*)(o + 4), *(int32_t*)(o + 0x163), *(int32_t*)(o + 0x281), *(int32_t*)(o + 0xCA6),
-                    *(uint16_t*)(o + 0x1033), *(uint16_t*)(o + 0x1035), s[0], s[1], s[2], s[3], s[4], s[5], s[6]);
+                    *(float*)(o + 0x289), *(int32_t*)(o + 0xCAE), *(uint16_t*)(o + 0x1033), *(uint16_t*)(o + 0x1035), s[0], s[1], s[2], s[3], s[4], s[5], s[6]);
             /* FT_ACTORS_PTRS=1: each field (any alignment) pointing at an
              * object with a vtable in .rdata: offset and that vtable. */
             if (getenv("FT_ACTORS_PTRS")) {

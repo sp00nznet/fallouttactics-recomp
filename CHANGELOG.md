@@ -36,6 +36,15 @@ All notable changes to this project. The format follows
   `--god` / `--one-hit` (a patch in the lifted damage function, docs/debug.md).
 - `src/runtime/debug.c`: `--find`, `--dump`, `--hw-watch`, `--actors`, for
   finding things in the running game.
+- Debug mode: the squad never runs out of action points (`--ap`, patches
+  after the six writes of `Actor+0x289`) and guns never run out of ammo
+  (`--ammo`, the developers' own switch at `0x008BDD98`, for every gun),
+  both in the F10 menu. `--damage-log` prints each hit and shot. All four
+  switches tried in a scripted fight (docs/debug.md).
+- `tools/scripts/fight.args` (a fight in Brahmin Wood, the squad on sentry)
+  and `turn_based.args`.
+- `--waitlog` also sees the music streams the host logs, so a script can wait
+  for a screen's music. `--actors` shows action points.
 
 ### Fixed
 

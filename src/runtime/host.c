@@ -1078,6 +1078,7 @@ static void shim_AIL_open_stream(void) {
     g_eax = miles_call("_AIL_open_stream@12", 3);
     fprintf(stderr, "[miles] AIL_open_stream(%s) -> %08X%s%s\n", name, g_eax, g_eax ? "" : " ",
             g_eax ? "" : miles_error());
+    input_log_line(name);              /* --waitlog: a script can wait for a screen's music */
 }
 
 #define MILES_SHIMS \
@@ -1369,7 +1370,7 @@ int main(int argc, char** argv) {
             printf("usage: ft [--run] [--headless | --classic | [--fullscreen] [--scale sharp|smooth|crt|nearest|integer]] [--record out.mp4] [--frames N] [--exe game\\" FT_EXE_NAME "] [--game game]\n"
                    "           [--press DLG:CTRL@s] [--select DLG:CTRL=N@s] [--waitlog TEXT@s] [--move|--click x,y@s] [--key [c][s][a]+vk@s] [--wait VA@s]\n"
                    "           [--watchdog S] [--probe VA] [--debuglog] [--original] [--native-trace] [--callbacks]\n"
-                   "           [--mute] [--args FILE] [--god] [--one-hit] [-- -window -dx3 -nosound ...]\n"
+                   "           [--mute] [--args FILE] [--god] [--one-hit] [--ap] [--ammo] [--damage-log] [-- -window -dx3 -nosound ...]\n"
                    "           debug: [--find [w:]N,N..@s] [--dump ADDR|find-N+BYTES@s] [--hw-watch ADDR|find-N@s] [--actors @s]\n");
             recomp_trace_help();
             return argv[i][1] == 'h' || argv[i][2] == 'h' ? 0 : 1;

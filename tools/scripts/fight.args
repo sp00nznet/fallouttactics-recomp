@@ -1,0 +1,35 @@
+# A fight in the first mission, Brahmin Wood: to the mission (as to_mission.args),
+# the squad selected, the map scrolled right to the raiders' camp, the squad sent
+# there and put on sentry (/), so they fire at whatever attacks them.
+# Run with --damage-log (and the debug switches) to see each hit and shot:
+#   ft.exe --headless --run --watchdog 400 --mute --args tools\scripts\fight.args
+#          --god --one-hit --ammo --damage-log --actors @390 -- -window -dx3 -nosound
+# The times assume the machine is not busy: on a loaded one, raise ft.exe's
+# priority, or the menus miss clicks.
+--key 27@8 --key 27@12
+--move 660,115@18 --click 660,115@19
+--move 660,115@23 --click 660,115@24
+--move 190,406@29 --click 190,406@30
+--key 27@40 --key 27@46
+--drag 150,80,500,330@60
+--key 0x27@62
+--key 0x27@62.25
+--key 0x27@62.5
+--key 0x27@62.75
+--key 0x27@63
+--key 0x27@63.25
+--key 0x27@63.5
+--key 0x27@63.75
+--key 0x27@64
+--key 0x27@64.25
+--key 0x27@64.5
+--key 0x27@64.75
+--key 0x27@65
+--key 0x27@65.25
+--key 0x27@65.5
+--key 0x27@65.75
+--click 330,200@68
+--click 350,150@100
+--key 0xBF@67
+--click 60,80@130
+--click 60,80@200

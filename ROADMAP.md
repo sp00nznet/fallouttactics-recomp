@@ -11,7 +11,10 @@
   one with Direct3D sprite and tile caches. Needs `IDirectDraw7` patched the
   way `IDirectDraw2` is, with `DDSURFACEDESC2`.
 - **A playtest suite**: the menus, character creation, the first mission, a
-  fight, a save and a load, the world map.
+  fight (`tools/scripts/fight.args` and `turn_based.args` are the first two,
+  checked by eye and `--damage-log` for now), a save and a load, the world
+  map. Scripts run on fixed times; on a busy machine they miss clicks, so they
+  should wait on the game (`--waitlog` on music, `--wait` on memory).
 - **One missed conformance run.** One run in nine of the MSVC build never
   logged its primary surface; eight in a row passed after it. The harness
   now keeps `work/conformance.log`, so the next one comes with its evidence.

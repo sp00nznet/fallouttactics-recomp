@@ -26,7 +26,7 @@ recompiled.
 | Headless mode | `--headless --record out.mp4`: hidden window, no mode change, the primary recorded to ffmpeg |
 | Sound | Miles (`mss32.dll`) runs natively: it starts, opens the device and a 3D provider, and streams the menu and mission music; not yet listened to |
 | Presenter (the Direct3D 11 window) | the default display: the game in its own window, scaled, with blurred bars (from Red Alert 2); played by hand with the mouse on a 200% display into the first mission's fight (2026-10-09) |
-| Debug mode | F10 menu or `--god` / `--one-hit`: the squad takes no damage, one hit kills, patched into the lifted damage function; builds and passes conformance, not yet tried in a fight ([debug.md](docs/debug.md)) |
+| Debug mode | F10 menu or `--god` / `--one-hit` / `--ap` / `--ammo`: the squad takes no damage, one hit kills, the squad never runs out of action points, guns never run out of ammo; all four tried in a scripted fight in Brahmin Wood ([debug.md](docs/debug.md)) |
 | Native Linux | not yet (needs Miles Sound System on win32hle) |
 | Conformance harness | `tools/conformance.py`: **9/9** milestones from a fresh start to the first mission (Miles up, menu music, the mission's music), lift 0 errors, against `conformance.json`; fails on regression |
 
@@ -154,8 +154,10 @@ Scripted input (headless): `--move x,y@s`, `--click [c][s][a]+x,y@s`,
 seconds after the game starts. `--args FILE` reads more arguments from a file
 (`tools\scripts\*.args`).
 
-Debug mode: in the presenter's **F10** menu, *squad takes no damage* and
-*one hit kills* (or `--god`, `--one-hit`); [docs/debug.md](docs/debug.md).
+Debug mode: in the presenter's **F10** menu, *squad takes no damage*,
+*one hit kills*, *squad never runs out of action points* and *guns never run
+out of ammo* (or `--god`, `--one-hit`, `--ap`, `--ammo`; `--damage-log` prints
+each hit and shot); [docs/debug.md](docs/debug.md).
 
 `--original` runs the shipping machine code under the same host and input
 instead of the lifted C: where the two differ, the lift is wrong.

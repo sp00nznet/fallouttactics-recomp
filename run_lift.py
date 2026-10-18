@@ -68,20 +68,41 @@ COLD = [
 
 # ---- debug mode: C emitted after one instruction ---------------------------
 # The lift stays faithful; a patch is a line of C after an instruction, gated
-# at run time by the host (--god, --one-hit, the F10 menu), off by default.
+# at run time by the host (--god, --one-hit, --ap, --ammo, the F10 menu), off by default.
 # --original runs the shipping code unpatched.
 #
 # 0x0054C910 applies damage to an actor (this = esi): HP is at +0x281, the
-# damage in ebp, and 0x0054C961 subtracts it. An actor's player index is at
-# +0x163 (0x00685A03 reads it); the human player's squad is player 1, the
-# villagers and raiders each another (docs/debug.md). After the HP load and
-# before the subtraction, the damage is changed: none to the squad, at least
-# the remaining HP to anyone else.
+# damage in ebp, and 0x0054C961 subtracts it. After the HP load and before
+# the subtraction, ft_damage (src/runtime/debug.c) may change the damage:
+# none to the squad, at least the remaining HP to anyone else.
+#
+# Action points are a float at Actor+0x289, the most at +0xCAE (int). Six
+# instructions change them: the refill over time (0x0056F265), the add/spend
+# method, Actor vtable +0x598 (it ends at 0x0056FF43), the set method
+# (0x0057037D, 0x005703AA, 0x005703C3) and the reserve spend (0x0057060F,
+# 0x0057067D). After each, ft_ap fills the squad's back up.
+#
+# Ammunition: the weapon's use-ammo (Weapon vtable +0x688, 0x005DA1F0) and
+# has-ammo (+0x68C, 0x005DA320) methods both open with a test of the byte at
+# 0x008BDD98, a developers' switch the game never sets: when it is non-zero
+# a shot uses nothing and every gun counts as loaded. After each load of it,
+# ft_ammo_switch(this, a shot?) answers in al instead. The weapon does not know who holds
+# it, so this is every gun on the map.
+_AP = '{ extern void ft_ap(uint32_t); ft_ap(%s); } /* debug: run_lift.py DEBUG_PATCHES */'
+_AMMO = ('{ extern int ft_ammo_switch(uint32_t, int); eax = (eax & 0xFFFFFF00u) | (uint32_t)ft_ammo_switch(ecx, %d); } '
+         '/* debug: run_lift.py DEBUG_PATCHES */')
 DEBUG_PATCHES = {
-    0x0054C95B: ('{ extern int ft_god, ft_one_hit; int32_t _hp = (int32_t)MEM32(esi + 0x281); '
-                 'if (MEM32(esi + 0x163) == 1u) { if (ft_god) ebp = 0; } '
-                 'else if (ft_one_hit && (int32_t)ebp < _hp) ebp = (uint32_t)_hp; } '
+    0x0054C95B: ('{ extern uint32_t ft_damage(uint32_t, uint32_t); ebp = ft_damage(esi, ebp); } '
                  '/* debug: run_lift.py DEBUG_PATCHES */'),
+    0x0056F265: _AP % 'esi',
+    0x0056FF43: _AP % 'edi',
+    0x0057037D: _AP % 'esi',
+    0x005703AA: _AP % 'esi',
+    0x005703C3: _AP % 'esi',
+    0x0057060F: _AP % 'esi',
+    0x0057067D: _AP % 'esi',
+    0x005DA1F0: _AMMO % 1,
+    0x005DA320: _AMMO % 0,
 }
 
 # The GOG release's BOS.exe, version 1.27 (Patch 2): its PE timestamp.

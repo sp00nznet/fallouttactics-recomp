@@ -1,0 +1,11 @@
+# Turn-based: to the first mission, the squad selected, turn-based on (Return),
+# the squad walks to the fence. --actors @85 then shows the action points it
+# spent (or, with --ap, did not).
+--key 27@8 --key 27@12
+--move 660,115@18 --click 660,115@19
+--move 660,115@23 --click 660,115@24
+--move 190,406@29 --click 190,406@30
+--key 27@40 --key 27@46
+--drag 150,80,500,330@60
+--key 0x0D@63
+--click 520,300@67
