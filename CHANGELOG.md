@@ -6,8 +6,15 @@ All notable changes to this project. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
 
+- `Setup.cmd` for recomp-launcher: `-Yes` answers every install question
+  (and installs git and the Visual Studio Build Tools when missing), `-Game`
+  takes the folder holding the GOG installer too, and under `RECOMP_LAUNCHER`
+  it never waits for Enter. The installer (`launcher/launcher.json`,
+  `.github/workflows/installer.yml`) is on each release.
 - Static recompilation of GOG's `BOS.exe` 1.27: catalog (45,162 functions,
   95.1% of `.text`), lift (`run_lift.py --all`, 45,175 functions, 0 errors).
 - The host (`src/runtime`), from Red Alert 2's on pcrecomp `native32`:

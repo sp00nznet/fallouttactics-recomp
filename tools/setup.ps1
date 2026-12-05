@@ -7,13 +7,18 @@
 # GOG installer with innoextract), analyses BOS.exe, builds the function
 # catalog, lifts it to C, builds the 32-bit host and leaves a shortcut. Each
 # step is skipped when its output already exists (-Force redoes them).
-# -Game takes the install folder or the installer. Everything it does goes to
-# setup.log.
-param([switch]$Force, [string]$Game = "")
+# -Game (or -GameDir) takes the install folder or the installer; -Yes answers
+# yes to every install question. Everything it does goes to setup.log. Under
+# recomp-launcher (RECOMP_LAUNCHER=1) it never waits for Enter, and exit code 0
+# means the shortcut is there.
+#
+# The toolkit is ..\tools (PCRECOMP overrides it), on pcrecomp main.
+param([switch]$Force, [switch]$Yes, [Alias('GameDir')][string]$Game = "")
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Toolkit = Join-Path (Split-Path -Parent $Root) 'tools'
+$Toolkit = if ($env:PCRECOMP) { $env:PCRECOMP } else { Join-Path (Split-Path -Parent $Root) 'tools' }
+$env:PCRECOMP = $Toolkit   # run_lift.py reads it too
 $T = Join-Path $Toolkit 'tools'
 $Log = Join-Path $Root 'setup.log'
 Set-Location $Root
@@ -25,12 +30,14 @@ Log "==== setup $(Get-Date -Format s)"
 
 function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c; Log $t }
 function Step($n, $t) { Write-Host ""; Say "[$n/$Steps] $t" 'Cyan' }
+function Pause-End { if (-not $Yes -and $env:RECOMP_LAUNCHER -ne '1') { Read-Host "Press Enter to close" | Out-Null } }
 function Fail($t) {
   Say "" ; Say "Setup stopped: $t" 'Red'
   Say "The details are in $Log. Fix that and run Setup.cmd again; finished steps are skipped." 'Yellow'
-  Read-Host "Press Enter to close" | Out-Null; exit 1
+  Pause-End; exit 1
 }
-function Ask($q) { $a = Read-Host "$q [Y/n]"; return -not ($a -match '^[nN]') }   # Enter = yes
+trap { Fail "$_" }
+function Ask($q) { if ($Yes) { Say "$q yes"; return $true }; $a = Read-Host "$q [Y/n]"; return -not ($a -match '^[nN]') }   # Enter = yes
 function Refresh-Path {
   $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 }
@@ -57,17 +64,19 @@ function Winget-Install($id) {
   Refresh-Path
 }
 
-Clear-Host
+if ($env:RECOMP_LAUNCHER -ne '1') { Clear-Host }
 Say "Fallout Tactics - static recompilation setup" 'White'
 Say "You need your copy of Fallout Tactics from GOG (installed, or its installer) and about 4 GB free."
-Say "The function catalog, the lift and the build take 20 to 60 minutes, once."
+Say "The function catalog, the lift and the build take about 20 minutes, once."
 
 # ---------------------------------------------------------------- tools
 Step 1 "Checking the tools the pipeline needs"
 # A Python that answers "Python 3.x". The Store's placeholder "python" (the
 # one that opens the Store) answers nothing, so asking is the reliable test.
 function Find-Python {
-  foreach ($c in @(@('py', '-3'), @('python'), @('python3'))) {
+  # The per-user install winget makes, before PATH has it.
+  $user = @(Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | ForEach-Object { ,@($_.FullName) })
+  foreach ($c in (@(@('py', '-3'), @('python'), @('python3')) + $user)) {
     if (-not (Get-Command $c[0] -ErrorAction SilentlyContinue)) { continue }
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     $rest = @($c | Select-Object -Skip 1)
@@ -99,7 +108,11 @@ if ((Exec ($pyargs + @('-c', 'import pefile, capstone'))) -ne 0) {
 
 if (-not (Test-Path (Join-Path $T 'lift\lift32.py'))) {
   Say "  The pcrecomp toolkit is not beside this folder ($Toolkit)."
-  if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail "git is needed to fetch pcrecomp. Install Git for Windows, then run Setup.cmd again." }
+  if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    if (-not (Ask "  git is needed to fetch it. Install Git for Windows now (winget, about 60 MB)?")) { Fail "git is needed to fetch pcrecomp." }
+    Winget-Install 'Git.Git'
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail "Git did not install. Install Git for Windows yourself." }
+  }
   if (-not (Ask "  Download it now (git, about 20 MB)?")) { Fail "pcrecomp is required at $Toolkit." }
   Run "Cloning pcrecomp" @('git', 'clone', '--depth', '1', 'https://github.com/sp00nznet/pcrecomp', $Toolkit)
 }
@@ -108,21 +121,27 @@ if (-not (Test-Path (Join-Path $Toolkit 'runtime\native32\native32.c'))) {
 }
 Say "  pcrecomp: $Toolkit"
 
-# The compiler. build.cmd finds Visual Studio itself; this only checks that it
-# is there, with CMake and Ninja. Visual Studio is several GB with an installer
-# of its own, so this says what to install rather than installing it.
-$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-$vs = if (Test-Path $vswhere) { (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath) } else { $null }
-if (-not $vs) { Fail "Visual Studio 2022 (or its Build Tools) with 'Desktop development with C++' is needed. Install it, then run Setup.cmd again." }
-Say "  Visual Studio: $vs"
-# $tool, not $t: PowerShell names are case-insensitive, and $T is the toolkit path.
-foreach ($tool in @(@('cmake', 'Kitware.CMake', '30 MB'), @('ninja', 'Ninja-build.Ninja', '1 MB'))) {
-  if (Get-Command $tool[0] -ErrorAction SilentlyContinue) { continue }
-  Say "  $($tool[0]) is not installed."
-  if (-not (Ask "  Install $($tool[0]) now (winget, about $($tool[2]))?")) { Fail "$($tool[0]) is required." }
-  Winget-Install $tool[1]
-  if (-not (Get-Command $tool[0] -ErrorAction SilentlyContinue)) { Fail "$($tool[0]) installed, but Windows has not picked it up yet: close this window and run Setup.cmd again." }
+# Visual Studio 2022 or its Build Tools, with the C++ x86 compiler; CMake and
+# Ninja ship inside that workload, so build.cmd needs nothing else.
+function Find-VS {
+  foreach ($p in @("${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe",
+                   "$env:ProgramFiles\Microsoft Visual Studio\Installer\vswhere.exe")) {
+    if (Test-Path $p) {
+      $vs = & $p -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+      if ($vs) { return $vs }
+    }
+  }
+  return $null
 }
+if (-not (Find-VS)) {
+  Say "  Visual Studio 2022 with the C++ tools is not installed. The recompiled game is C, and this is the compiler."
+  if (-not (Ask "  Install the Visual Studio 2022 Build Tools with the C++ workload now (winget, about 3 GB)?")) { Fail "a C compiler (Visual Studio 2022 C++) is required." }
+  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Fail "winget is missing. Install Visual Studio 2022 Build Tools with 'Desktop development with C++' yourself." }
+  Exec @('winget', 'install', '-e', '--id', 'Microsoft.VisualStudio.2022.BuildTools', '--accept-package-agreements', '--accept-source-agreements',
+         '--override', '--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended') | Out-Null
+  if (-not (Find-VS)) { Fail "the Build Tools did not install. Install Visual Studio 2022 with 'Desktop development with C++' yourself." }
+}
+Say "  Visual Studio: $(Find-VS)"
 
 # ---------------------------------------------------------------- the game
 Step 2 "Putting your copy of Fallout Tactics in game\"
@@ -151,6 +170,11 @@ if ((Is-Install 'game') -and -not $Force) {
   Say "  Already in game\ (skipping)."
 } else {
   $Game = $Game.Trim('"', ' ')
+  # A folder holding the installer (as recomp-launcher passes it) means the installer.
+  if ($Game -and -not (Is-Install $Game) -and (Test-Path $Game -PathType Container)) {
+    $f = Get-ChildItem -Path $Game -Filter 'setup_fallout_tactics*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($f) { $Game = $f.FullName }
+  }
   if (-not ((Is-Install $Game) -or (Is-Installer $Game))) {
     $Game = Find-Gog
     if ($Game) { Say "  Found your GOG install: $Game" }
@@ -159,6 +183,7 @@ if ((Is-Install 'game') -and -not $Force) {
       if ($Game) { Say "  Found the GOG installer: $Game" }
     }
   }
+  if (-not ((Is-Install $Game) -or (Is-Installer $Game)) -and $Yes) { Fail "Fallout Tactics wasn't found. Give its install folder or the GOG installer with -Game." }
   while (-not ((Is-Install $Game) -or (Is-Installer $Game))) {
     $Game = (Read-Host "  Paste the folder Fallout Tactics is installed in (the one with BOS.exe), or the path of setup_fallout_tactics_*.exe").Trim('"', ' ')
     if (-not ((Is-Install $Game) -or (Is-Installer $Game))) { Say "  That is neither a folder with BOS.exe nor the GOG installer." 'Yellow' }
@@ -202,14 +227,14 @@ else {
 Step 5 "Lifting to C (a minute or two)"
 if ((Test-Path 'src\recomp\gen\recomp_dispatch.c') -and -not $Force) { Say "  Already done (skipping)." }
 else {
-  $env:PCRECOMP = $Toolkit
   Run "Lifting" ($pyargs + @('run_lift.py', '--all'))
 }
 
-Step 6 "Building build\ft.exe (15 to 45 minutes)"
+Step 6 "Building build\ft.exe (about 10 minutes)"
 if ((Test-Path 'build\ft.exe') -and -not $Force) { Say "  Already done (skipping)." }
 else {
-  Run "Compiling" @('cmd', '/c', (Join-Path $Root 'build.cmd'))
+  $env:CMAKE_ARGS = "-DPCRECOMP=$($Toolkit -replace '\\', '/')"
+  Run "Compiling" @('cmd', '/d', '/c', "`"$Root\build.cmd`"")
 }
 
 # ---------------------------------------------------------------- shortcut
@@ -226,4 +251,6 @@ Say "  $lnk"
 Write-Host ""
 Say "Done. Double-click 'Fallout Tactics (recomp).cmd' to play." 'Green'
 Say "F10 opens the settings (scaling, fullscreen); F12 cycles the scaling."
-Read-Host "Press Enter to close" | Out-Null
+if (-not (Test-Path $lnk)) { Fail "the shortcut was not made." }
+Pause-End
+exit 0

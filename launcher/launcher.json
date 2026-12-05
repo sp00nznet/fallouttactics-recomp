@@ -1,0 +1,18 @@
+{
+  "title": "Fallout Tactics",
+  "repo": "sp00nznet/fallouttactics-recomp",
+  "accent": "#b88a3c",
+  "note": {
+    "windows": "Point it at your GOG Fallout Tactics: the installed folder (with BOS.exe) or the folder holding the GOG installer (setup_fallout_tactics_*.exe), which is unpacked with innoextract, never run. The build takes about 20 minutes and 4 GB. Python, innoextract and the Visual Studio Build Tools are installed if they are missing; the Build Tools are about 3 GB and add 15 to 30 minutes, and Windows asks for permission once. F10 has the settings, F12 the scaling.",
+    "default": "Fallout Tactics builds on Windows only for now. Use the Windows installer."
+  },
+  "game": {
+    "name": "Fallout Tactics (GOG)",
+    "files": ["BOS.exe|setup_fallout_tactics*.exe"]
+  },
+  "sources": [{ "repo": "sp00nznet/pcrecomp", "ref": "main", "dir": "tools" }],
+  "setup": {
+    "windows": ["cmd", "/c", "Setup.cmd", "-Yes", "-Game", "{game}"]
+  },
+  "play": "* (recomp).cmd"
+}

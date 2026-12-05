@@ -13,7 +13,7 @@ newest pcrecomp host, with what is specific to that game taken out.
 This is not a source port or a reimplementation: it runs the game's own code,
 recompiled.
 
-## Status: **v0.1.0-dev, early.** Boots to the main menu and into the first mission, with sound, headless or in its own window, and has been played by hand into the first fight; Windows only so far.
+## Status: **v0.1.0, early.** Boots to the main menu and into the first mission, with sound, headless or in its own window, and has been played by hand into the first fight; Windows only so far.
 
 | Stage | State |
 |---|---|
@@ -49,6 +49,20 @@ You need **your own copy of Fallout Tactics**: the GOG release
 from the game is in this repository and nothing is downloaded for you. The
 lifted C is generated on your machine from your copy and is never distributed.
 
+### Installer
+
+1. Download `FalloutTactics-Recomp-Installer-windows-x64.exe` from the
+   [latest release](https://github.com/sp00nznet/fallouttactics-recomp/releases/latest).
+   It isn't signed: if Windows SmartScreen asks, click **More info**, then
+   **Run anyway**.
+2. Choose your GOG Fallout Tactics: the installed folder (with `BOS.exe`) or
+   the folder holding `setup_fallout_tactics_*.exe`, then **Build**. It
+   fetches this repository and pcrecomp as source, installs Python,
+   innoextract and the Visual Studio Build Tools if they are missing (Windows
+   asks for permission once) and runs `Setup.cmd`. Nothing from the game is
+   downloaded.
+3. Click **Play**.
+
 ### Quick start
 
 1. Download this repository (the green **Code** button, then **Download ZIP**)
@@ -56,8 +70,9 @@ lifted C is generated on your machine from your copy and is never distributed.
 2. Double-click **`Setup.cmd`**.
 
 It checks for Python 3.10+, the `pefile` and `capstone` packages, the pcrecomp
-toolkit, Visual Studio 2022 with the C++ x86 tools, CMake and Ninja, and
-**asks** before installing anything. It finds your GOG install (or the GOG
+toolkit, and Visual Studio 2022 with the C++ x86 tools (CMake and Ninja come
+with it), and **asks** before installing anything (`-Yes` answers yes,
+`-Game <folder or installer>` skips the question about the game). It finds your GOG install (or the GOG
 installer beside this folder or in Downloads, which it unpacks with
 innoextract without running it, again asking first) and puts the game in
 `game\`. Then it catalogs, lifts and builds. A rerun skips finished steps. If
@@ -125,11 +140,11 @@ some-folder\
 The usual trip-ups: `python` opening the Microsoft Store (that is Windows'
 alias; use `py -3`), and a PATH change that needs a new terminal window.
 
-Setup.cmd was run end to end from a clean clone on 2026-10-09 (the GOG
-installer unpacked, MSVC build, conformance 9/9 on the result). Its build
-took 45 minutes, 43 of them one chunk that the lift now compiles without
-optimisation (2 minutes in a test compile, docs/bringup.md 11); a full MSVC
-build with that change has not been timed yet.
+Setup.cmd was run end to end from a clean clone on 2026-12-05, the way
+recomp-launcher runs it (`-Yes`, the folder holding the GOG installer): it
+installed innoextract, unpacked the installer, cataloged, lifted and built in
+17 minutes on an 8-core Windows VM, and conformance scored 9/9 boot milestones
+on the result.
 
 ## Usage
 
